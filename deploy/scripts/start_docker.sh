@@ -20,6 +20,6 @@ if [ "$(docker ps -aq -f name=demand-prediction)" ]; then
 fi
 
 echo "Starting new container..."
-docker run --name demand-prediction -d -p 80:8000 -e DAGSHUB_USER_TOKEN=05d71ee02da5fdb68c642ee8b625d57368cc8fc9 891377050051.dkr.ecr.ap-south-1.amazonaws.com/uber-demand-prediction:latest 
+docker run --name demand-prediction -d -p 80:8000 -e DAGSHUB_USER_TOKEN="${DAGSHUB_USER_TOKEN}" 891377050051.dkr.ecr.ap-south-1.amazonaws.com/uber-demand-prediction:latest 
 
 echo "Container started successfully."
