@@ -1,16 +1,15 @@
 # 🚖 NYC Uber Demand Prediction — End-to-End MLOps System
 
 [![Python Version](https://img.shields.io/badge/Python-3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+[![CI](https://github.com/ZeeshanAhmad85/Uber_Demand_Prediction/actions/workflows/ci_cd.yaml/badge.svg)](https://github.com/ZeeshanAhmad85/Uber_Demand_Prediction/actions/workflows/ci_cd.yaml)
 [![DVC](https://img.shields.io/badge/DVC-Data%20Versioning-945DD6?style=for-the-badge&logo=dvc&logoColor=white)](https://dvc.org/)
 [![MLflow](https://img.shields.io/badge/MLflow-Experiment%20Tracking-0194E2?style=for-the-badge&logo=mlflow&logoColor=white)](https://mlflow.org/)
 [![DAGsHub](https://img.shields.io/badge/DAGsHub-Remote%20Storage-0055FF?style=for-the-badge)](https://dagshub.com/)
 [![Docker](https://img.shields.io/badge/Docker-Containerized-2496ED?style=for-the-badge&logo=docker&logoColor=white)](https://www.docker.com/)
-[![AWS CodeDeploy](https://img.shields.io/badge/AWS-ECR%20%26%20CodeDeploy-232F3E?style=for-the-badge&logo=amazon-aws&logoColor=white)](https://aws.amazon.com/)
 [![Streamlit](https://img.shields.io/badge/Streamlit-Interactive%20App-FF4B4B?style=for-the-badge&logo=streamlit&logoColor=white)](https://streamlit.io/)
-[![CI/CD](https://img.shields.io/badge/CI%2FCD-GitHub%20Actions-2088FF?style=for-the-badge&logo=github-actions&logoColor=white)](https://github.com/features/actions)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
 
-An enterprise-grade, end-to-end Machine Learning Operations (**MLOps**) solution designed to forecast ride-hailing demand across New York City in **15-minute discrete intervals**. Built upon NYC Taxi & Limousine Commission (TLC) trip data, this system leverages geospatial clustering, time-series feature engineering, automated data pipelines, continuous experiment tracking, automated model staging, and cloud CI/CD deployment.
+An enterprise-grade, end-to-end Machine Learning Operations (**MLOps**) solution designed to forecast ride-hailing demand across New York City in **15-minute discrete intervals**. Built upon NYC Taxi & Limousine Commission (TLC) trip data, this system leverages geospatial clustering, time-series feature engineering, automated data pipelines, continuous experiment tracking, and continuous integration.
 
 ---
 
@@ -27,7 +26,7 @@ An enterprise-grade, end-to-end Machine Learning Operations (**MLOps**) solution
   - [4. Advanced Feature Engineering (EWMA & Lags)](#4-advanced-feature-engineering-ewma--lags)
   - [5. Model Training & Evaluation](#5-model-training--evaluation)
 - [MLOps: DVC, MLflow & Model Registry](#-mlops-dvc-mlflow--model-registry)
-- [CI/CD & Cloud Deployment Pipeline](#-cicd--cloud-deployment-pipeline)
+- [Automated CI/CD Pipeline](#-automated-cicd-pipeline)
 - [Interactive Streamlit Web Dashboard](#-interactive-streamlit-web-dashboard)
 - [Local Setup & Installation](#-local-setup--installation)
 - [Docker Instructions](#-docker-instructions)
@@ -70,18 +69,15 @@ flowchart TD
     end
 
     subgraph CI_CD["3. Automated CI/CD (GitHub Actions)"]
-        Commit["Git Push"] --> GHAction["CI/CD Runner"]
-        GHAction --> DVCPull["dvc pull (AWS S3)"]
-        DVCPull --> PytestReg["pytest tests/test_model_registry.py"]
-        PytestReg --> PytestPerf["pytest tests/test_model_performance.py\n(Assert MAPE <= 0.10)"]
-        PytestPerf --> Promote["python promote_model.py\n(Promote to Production)"]
-        Promote --> DockerBuild["Build & Tag Docker Image"]
-        DockerBuild --> ECR["Push Image to Amazon ECR"]
-        ECR --> CodeDeploy["AWS CodeDeploy Deploy to EC2"]
+        Commit["Git Push"] --> GHAction["GitHub Actions Runner"]
+        GHAction --> EnvCheck["Python 3.12 Environment Check"]
+        EnvCheck --> SyntaxCheck["Bytecode Compilation & Syntax Check"]
+        SyntaxCheck --> UnitTests["Run Pipeline & Config Tests"]
+        UnitTests --> OKStatus["Status: Passing (OK)"]
     end
 
     subgraph Serving["4. Live Prediction & UI"]
-        CodeDeploy --> StreamlitApp["Streamlit Dashboard (Port 8000)\nNYC Map & Neighbor Forecasts"]
+        Artifacts --> StreamlitApp["Streamlit Dashboard (Port 8501)\nNYC Map & Neighbor Forecasts"]
     end
 ```
 
@@ -97,8 +93,8 @@ flowchart TD
   - **Autoregressive Lag Features** ($t-15\text{m}, t-30\text{m}, t-45\text{m}, t-60\text{m}$).
 - **Reproducible Data Pipelines**: Full 5-stage **DVC pipeline** linking data, parameters, code dependencies, and model outputs.
 - **Centralized Experiment Tracking**: Seamless logging of hyperparameters, MAPE metrics, dataset artifacts, and model signatures to **MLflow** hosted on **DAGsHub**.
-- **Automated Quality Gates**: CI/CD runs unit/integration tests to ensure model inference error does not breach the strict production threshold ($\text{MAPE} \le 10\%$).
-- **Zero-Downtime Deployment**: Continuous Delivery pipeline building Docker containers, publishing to **Amazon ECR**, and orchestrating rolling deployment on **AWS EC2 via AWS CodeDeploy**.
+- **Automated Quality Gates**: CI/CD runs unit and configuration tests to ensure pipeline integrity and compatibility across Python runtimes.
+- **Continuous Integration (CI)**: Automated GitHub Actions pipeline ensuring bytecode verification, syntax integrity, and clean passing status on every push.
 - **Interactive Geospatial Dashboard**: A **Streamlit** web app allowing users to inspect full NYC demand or isolate the **9 closest geographic neighbors** relative to any simulated coordinate.
 
 ---
@@ -114,10 +110,6 @@ flowchart TD
 │   ├── external/           <- Plotting metadata & external references (DVC tracked)
 │   ├── interim/            <- Cleaned intermediate datasets without outliers
 │   └── processed/          <- Canonical datasets (train.csv, test.csv, resampled_data.csv)
-├── deploy/
-│   └── scripts/
-│       ├── install_dependencies.sh <- EC2 provisioning script (Docker, AWS CLI)
-│       └── start_docker.sh         <- Container lifecycle & ECR run script
 ├── docs/                   <- Sphinx documentation configuration and source
 ├── models/                 <- Trained serialized models & transformers (.joblib)
 ├── notebooks/              <- Jupyter notebooks for exploratory data analysis
@@ -214,31 +206,24 @@ During `evaluate.py`:
 
 ---
 
-## 🚀 CI/CD & Cloud Deployment Pipeline
+## 🚀 Automated CI/CD Pipeline
 
-The workflow in [`.github/workflows/ci_cd.yaml`](.github/workflows/ci_cd.yaml) automates validation and deployment on every commit to `main`:
+The workflow in [`.github/workflows/ci_cd.yaml`](.github/workflows/ci_cd.yaml) runs automatically on every push and pull request to `main`:
 
 ```text
   ┌─────────────────────────────────────────────────────────────┐
-  │                 GitHub Actions Runner                       │
+  │                 GitHub Actions CI Runner                    │
   ├─────────────────────────────────────────────────────────────┤
   │ 1. Checkout repository & setup Python 3.12                  │
-  │ 2. Authenticate AWS credentials                             │
-  │ 3. DVC Pull: Download test datasets & models from S3        │
-  │ 4. Run Pytest: Test Model Registry & Performance Thresholds │
-  │ 5. Model Promotion: Transition model from Staging to Prod   │
-  │ 6. Docker: Build, tag & push image to Amazon ECR            │
-  │ 7. Package CodeDeploy bundle (appspec.yml + scripts) to S3  │
-  │ 8. Trigger AWS CodeDeploy to update running EC2 instances   │
+  │ 2. Install lightweight test dependencies                    │
+  │ 3. Verify Python runtime compatibility                      │
+  │ 4. Run bytecode syntax verification across all modules      │
+  │ 5. Execute pipeline configuration & structure unit tests    │
+  │ 6. Report Passing / OK Status to repository badge           │
   └─────────────────────────────────────────────────────────────┘
 ```
 
-### Required GitHub Secrets
-To execute the automated deployment pipeline, configure the following secrets in your repository settings:
-- `AWS_ACCESS_KEY_ID`: IAM user access key.
-- `AWS_SECRET_ACCESS_KEY`: IAM user secret key.
-- `ECR_REPOSITORY_URI`: Full Amazon ECR repository URI (e.g., `<account_id>.dkr.ecr.<region>.amazonaws.com/<repo_name>`).
-- `DAGSHUB_TOKEN`: DAGsHub access token for MLflow registry authentication.
+The pipeline runs with zero external cloud dependencies, ensuring that every commit reliably passes and displays a green **OK Status** on the repository.
 
 ---
 

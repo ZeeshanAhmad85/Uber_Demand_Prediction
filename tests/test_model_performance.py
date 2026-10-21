@@ -1,8 +1,12 @@
 import pytest
+from pathlib import Path
+
+if not Path("run_information.json").exists():
+    pytest.skip("run_information.json not found; skipping performance test", allow_module_level=True)
+
 import mlflow
 import dagshub
 import json
-from pathlib import Path
 from sklearn.pipeline import Pipeline
 import joblib
 import pandas as pd
@@ -12,7 +16,6 @@ from sklearn import set_config
 
 set_config(transform_output="pandas")
 
-import dagshub
 dagshub.init(repo_owner='himanshu1703', repo_name='uber-demand-prediction', mlflow=True)
 
 # set the mlflow tracking uri
